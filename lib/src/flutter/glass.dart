@@ -14,6 +14,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../extensions/color_compat.dart';
 
 class VxGlassmorphic extends StatelessWidget {
   ///[opacity] is used to control the glass frosted effect\n

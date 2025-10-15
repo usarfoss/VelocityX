@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:velocity_x/velocity_x.dart';
+import 'color_compat.dart';
 
 extension VxGlobalKeyExtension on GlobalKey {
   /// screenshot

@@ -14,6 +14,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:velocity_x/src/flutter/common/velocity_curve.dart';
+import 'package:velocity_x/src/extensions/color_compat.dart';
 
 mixin VxNeuMixin {
   Gradient? _gradient;
