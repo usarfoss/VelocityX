@@ -1,19 +1,18 @@
 /*
  * Copyright (c) 2020 Pawan Kumar. All rights reserved.
  *
- *  * Licensed under the Apache License, Version 2.0 (the "License");
- *  * you may not use this file except in compliance with the License.
- *  * You may obtain a copy of the License at
- *  * http://www.apache.org/licenses/LICENSE-2.0
- *  * Unless required by applicable law or agreed to in writing, software
- *  * distributed under the License is distributed on an "AS IS" BASIS,
- *  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- *  * See the License for the specific language governing permissions and
- *  * limitations under the License.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * You may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
 
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:velocity_x/src/extensions/context_ext.dart';
 
@@ -65,6 +64,9 @@ mixin VxToast {
     double pdHorizontal = 20,
     double pdVertical = 10,
     double textSize = 14,
+
+    /// new flag to control dismissibility
+    bool dismissible = true,
   }) {
     return _showToast(
       context,
@@ -75,6 +77,7 @@ mixin VxToast {
       pdHorizontal: pdHorizontal,
       pdVertical: pdVertical,
       type: VxToastType.loading,
+      dismissible: dismissible,
     );
   }
 }
@@ -90,26 +93,28 @@ Function _showToast(
   double? pdHorizontal,
   double? pdVertical,
   VxToastType type = VxToastType.text,
-}) {
-  /// Overlay state for showing toast as overlay
-  final OverlayState overlayState = Overlay.of(context);
 
+  /// control touch outside & back key cancel
+  bool dismissible = true,
+}) {
+  final OverlayState overlayState = Overlay.of(context);
   final GlobalKey<_VxToastViewState> key = GlobalKey();
 
   final OverlayEntry overlayEntry = OverlayEntry(
-      builder: (BuildContext context) => _VxToastView(
-            msg,
-            key: key,
-            bgColor: bgColor,
-            textColor: textColor,
-            textSize: textSize,
-            toastPosition: position,
-            pdHorizontal: pdHorizontal,
-            pdVertical: pdVertical,
-            type: type,
-          ));
+    builder: (BuildContext context) => _VxToastView(
+      msg,
+      key: key,
+      bgColor: bgColor,
+      textColor: textColor,
+      textSize: textSize,
+      toastPosition: position,
+      pdHorizontal: pdHorizontal,
+      pdVertical: pdVertical,
+      type: type,
+      dismissible: dismissible,
+    ),
+  );
 
-  /// Inserting the overlay entry to the state
   overlayState.insert(overlayEntry);
 
   if (type == VxToastType.text) {
@@ -126,29 +131,17 @@ Function _showToast(
 }
 
 class _VxToastView extends StatefulWidget {
-  /// Message to show for the toast
   final String? msg;
-
-  /// Background color of the toast
   final Color? bgColor;
-
-  /// Text color of the toast
   final Color? textColor;
-
-  /// Font size of the text
   final double? textSize;
-
-  /// Position of the toast. It can be [VxToastPosition.top] or [VxToastPosition.center] or [VxToastPosition.bottom]
   final VxToastPosition? toastPosition;
-
-  /// Horizontal Padding
   final double? pdHorizontal;
-
-  /// Vertical padding
   final double? pdVertical;
-
-  /// Toast type. It can be [VxToastType.text] or [VxToastType.loading]
   final VxToastType? type;
+
+  /// new flag
+  final bool dismissible;
 
   const _VxToastView(
     this.msg, {
@@ -160,6 +153,7 @@ class _VxToastView extends StatefulWidget {
     this.pdHorizontal,
     this.pdVertical,
     this.type,
+    this.dismissible = true,
   });
 
   @override
@@ -194,17 +188,31 @@ class _VxToastViewState extends State<_VxToastView>
         child: _buildToastWidget(),
       ),
     );
+
+    final toastBody = GestureDetector(
+      onTap: widget.dismissible
+          ? () {
+              _hide();
+              Navigator.of(context).pop();
+            }
+          : null,
+      behavior: HitTestBehavior.translucent,
+      child: WillPopScope(
+        onWillPop: () async => widget.dismissible,
+        child: toastView,
+      ),
+    );
+
     if (widget.toastPosition == VxToastPosition.center ||
         widget.type == VxToastType.loading) {
-      return toastView;
+      return toastBody;
     }
     return Positioned(
       top: buildToastPosition(context),
-      child: toastView,
+      child: toastBody,
     );
   }
 
-  /// Building the toast widget
   Widget _buildToastWidget() {
     if (widget.type == VxToastType.text) {
       return Center(
@@ -245,14 +253,15 @@ class _VxToastViewState extends State<_VxToastView>
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  widget.msg!,
-                  style: TextStyle(
-                    fontSize: widget.textSize,
-                    color:
-                        widget.textColor ?? context.textTheme.bodyLarge!.color,
-                  ),
-                )
+                if (widget.msg != null)
+                  Text(
+                    widget.msg!,
+                    style: TextStyle(
+                      fontSize: widget.textSize,
+                      color:
+                          widget.textColor ?? context.textTheme.bodyLarge!.color,
+                    ),
+                  )
               ],
             ),
           ),
@@ -262,25 +271,20 @@ class _VxToastViewState extends State<_VxToastView>
     return const Offstage();
   }
 
-  /// Set the toast position
   dynamic buildToastPosition(context) {
-    dynamic backResult;
     if (widget.toastPosition == VxToastPosition.top) {
-      backResult = MediaQuery.sizeOf(context).height * 1 / 6;
+      return MediaQuery.sizeOf(context).height * 1 / 6;
     } else if (widget.toastPosition == VxToastPosition.center) {
-      backResult = MediaQuery.sizeOf(context).height * 1 / 2;
+      return MediaQuery.sizeOf(context).height * 1 / 2;
     } else {
-      backResult = MediaQuery.sizeOf(context).height * 0.9;
+      return MediaQuery.sizeOf(context).height * 0.9;
     }
-    return backResult;
   }
 
-  /// Show the toast
   void _show() {
     _controller?.forward();
   }
 
-  /// Hide the toast
   void _hide() {
     _controller?.reverse();
   }
@@ -294,14 +298,8 @@ class _VxToastViewState extends State<_VxToastView>
 }
 
 extension VxToastExtension on BuildContext {
-  ///
-  /// Extension method to directly access [VxToast] with context.
-  ///
-  ///Show toast
   void showToast({
     required String msg,
-
-    /// show duration in ms
     int showTime = 2000,
     Color? bgColor,
     Color? textColor,
@@ -310,17 +308,18 @@ extension VxToastExtension on BuildContext {
     double pdHorizontal = 20,
     double pdVertical = 10,
   }) =>
-      VxToast.show(this,
-          msg: msg,
-          bgColor: bgColor,
-          pdHorizontal: pdHorizontal,
-          pdVertical: pdVertical,
-          position: position,
-          showTime: showTime,
-          textColor: textColor,
-          textSize: textSize);
+      VxToast.show(
+        this,
+        msg: msg,
+        bgColor: bgColor,
+        pdHorizontal: pdHorizontal,
+        pdVertical: pdVertical,
+        position: position,
+        showTime: showTime,
+        textColor: textColor,
+        textSize: textSize,
+      );
 
-  /// Show loading dialog
   Function showLoading({
     required String msg,
     Color? bgColor,
@@ -328,12 +327,18 @@ extension VxToastExtension on BuildContext {
     double textSize = 14,
     double pdHorizontal = 20,
     double pdVertical = 10,
+
+    /// new flag
+    bool dismissible = true,
   }) =>
-      VxToast.showLoading(this,
-          msg: msg,
-          bgColor: bgColor,
-          pdHorizontal: pdHorizontal,
-          pdVertical: pdVertical,
-          textColor: textColor,
-          textSize: textSize);
+      VxToast.showLoading(
+        this,
+        msg: msg,
+        bgColor: bgColor,
+        pdHorizontal: pdHorizontal,
+        pdVertical: pdVertical,
+        textColor: textColor,
+        textSize: textSize,
+        dismissible: dismissible,
+      );
 }
