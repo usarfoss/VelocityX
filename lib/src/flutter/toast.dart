@@ -92,7 +92,7 @@ Function _showToast(
   VxToastType type = VxToastType.text,
 }) {
   /// Overlay state for showing toast as overlay
-  final OverlayState overlayState = Overlay.of(context);
+  final OverlayState overlayState = Overlay.of(context, rootOverlay: true);
 
   final GlobalKey<_VxToastViewState> key = GlobalKey();
 
