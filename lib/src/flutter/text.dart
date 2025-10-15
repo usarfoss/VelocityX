@@ -21,6 +21,7 @@ import 'package:velocity_x/src/velocity_xx.dart';
 import 'builder.dart';
 import 'nothing.dart';
 import 'velocityx_mixins/color_mixin.dart';
+import 'vx_text_theme.dart';
 
 /// Flutter widget that automatically resizes text to fit perfectly within its bounds.
 ///
@@ -515,37 +516,50 @@ class VxTextBuilder extends VxWidgetBuilder<Widget>
         wordSpacing: _wordSpacing,
         shadows: _shadowBlur > 0 ? sdw : null);
 
-    final textWidget = _isIntrinsic
-        ? Text(
-            _text!,
-            key: key,
-            textAlign: _textAlign,
-            maxLines: _maxLines,
-            textScaler:
-                _scaleFactor == null ? null : TextScaler.linear(_scaleFactor!),
-            style: _themedStyle?.merge(ts) ?? _textStyle?.merge(ts) ?? ts,
-            softWrap: _softWrap ?? true,
-            overflow: _overflow ?? TextOverflow.clip,
-            strutStyle: _strutStyle,
-          )
-        : AutoSizeText(
-            _text!,
-            key: key,
-            textAlign: _textAlign,
-            maxLines: _maxLines,
-            textScaleFactor: _scaleFactor,
-            style: _themedStyle?.merge(ts) ?? _textStyle?.merge(ts) ?? ts,
-            softWrap: _softWrap ?? true,
-            minFontSize: _minFontSize ?? 12,
-            maxFontSize: _maxFontSize ?? double.infinity,
-            stepGranularity: _stepGranularity ?? 1,
-            overflowReplacement: _replacement,
-            overflow: _overflow ?? TextOverflow.clip,
-            strutStyle: _strutStyle,
-            wrapWords: _wrapWords ?? true,
-          );
+    return Builder(
+      builder: (context) {
+        // Check for VxTextTheme and use its default style if available
+        final vxTextTheme = VxTextTheme.of(context);
+        final defaultStyle = vxTextTheme?.defaultTextStyle;
+        
+        // Merge styles with priority: themedStyle > textStyle > VxTextTheme > ts
+        final finalStyle = _themedStyle?.merge(ts) ?? 
+                          _textStyle?.merge(ts) ?? 
+                          (defaultStyle != null ? defaultStyle.merge(ts) : ts);
 
-    return textWidget;
+        final textWidget = _isIntrinsic
+            ? Text(
+                _text!,
+                key: key,
+                textAlign: _textAlign,
+                maxLines: _maxLines,
+                textScaler:
+                    _scaleFactor == null ? null : TextScaler.linear(_scaleFactor!),
+                style: finalStyle,
+                softWrap: _softWrap ?? true,
+                overflow: _overflow ?? TextOverflow.clip,
+                strutStyle: _strutStyle,
+              )
+            : AutoSizeText(
+                _text!,
+                key: key,
+                textAlign: _textAlign,
+                maxLines: _maxLines,
+                textScaleFactor: _scaleFactor,
+                style: finalStyle,
+                softWrap: _softWrap ?? true,
+                minFontSize: _minFontSize ?? 12,
+                maxFontSize: _maxFontSize ?? double.infinity,
+                stepGranularity: _stepGranularity ?? 1,
+                overflowReplacement: _replacement,
+                overflow: _overflow ?? TextOverflow.clip,
+                strutStyle: _strutStyle,
+                wrapWords: _wrapWords ?? true,
+              );
+
+        return textWidget;
+      },
+    );
   }
 }
 

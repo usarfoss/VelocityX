@@ -73,6 +73,7 @@ export 'src/flutter/table.dart';
 export 'src/flutter/text.dart';
 export 'src/flutter/textfield.dart';
 export 'src/flutter/theme.dart';
+export 'src/flutter/vx_text_theme.dart';
 export 'src/flutter/timeline/timeline_widget.dart';
 export 'src/flutter/toast.dart';
 export 'src/flutter/transform.dart';

@@ -14,16 +14,22 @@ class VxExampleApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      // theme: ThemeData(
-      //   // Styles for the AppBar
-      //   appBarTheme: const AppBarTheme(),
+    return VxTextTheme(
+      defaultTextStyle: const TextStyle(
+        fontSize: 16,
+        color: Colors.blue,
+        fontWeight: FontWeight.w500,
+      ),
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        // theme: ThemeData(
+        //   // Styles for the AppBar
+        //   appBarTheme: const AppBarTheme(),
 
-      //   // Styles for the BottomNavigationBar
-      //   bottomNavigationBarTheme: const BottomNavigationBarThemeData(),
-      // ),
-      home: VxBuilder<BaseStore>(
+        //   // Styles for the BottomNavigationBar
+        //   bottomNavigationBarTheme: const BottomNavigationBarThemeData(),
+        // ),
+        home: VxBuilder<BaseStore>(
         mutations: const {SetCurrentIndex},
         builder: (context, store, status) {
           return Scaffold(
@@ -46,6 +52,7 @@ class VxExampleApp extends StatelessWidget {
             ),
           );
         },
+      ),
       ),
     );
   }
