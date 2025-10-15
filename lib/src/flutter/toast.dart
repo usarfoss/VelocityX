@@ -14,326 +14,216 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:velocity_x/src/extensions/context_ext.dart';
+import 'package:velocity_x/src/flutter/builder.dart';
+import 'package:velocity_x/src/flutter/velocityx_mixins/color_mixin.dart';
 
-/// Toast position
+import 'common/velocity_curve.dart';
+
 enum VxToastPosition {
   top,
-  center,
   bottom,
+  center,
 }
 
-enum VxToastType {
-  text,
-  loading,
-}
+void _defaultOnTap() {}
 
-mixin VxToast {
+class VxToast {
   static void show(
     BuildContext context, {
-    required String msg,
-
-    /// show duration in ms
-    int showTime = 2000,
+    required Widget msg,
     Color? bgColor,
+    int? time,
     Color? textColor,
-    double textSize = 14,
-    VxToastPosition position = VxToastPosition.bottom,
-    double pdHorizontal = 20,
-    double pdVertical = 10,
+    double? textSize,
+    VxToastPosition? position,
+    bool? isSmiley,
+    Function? onTap,
   }) {
-    _showToast(
-      context,
+    //Remove any toast that may be showing
+    VxToast.dismiss(context);
+
+    final VxToastRequest request = VxToastRequest(
+      context: context,
       msg: msg,
-      showTime: showTime,
       bgColor: bgColor,
+      time: time,
       textColor: textColor,
       textSize: textSize,
       position: position,
-      pdHorizontal: pdHorizontal,
-      pdVertical: pdVertical,
-      type: VxToastType.text,
+      isSmiley: isSmiley,
+      onTap: onTap,
+    );
+    // This is where the toast is actually displayed
+    _showOverlay(
+      request.context,
+      (BuildContext context) {
+        return _VxToastWidget(
+          request: request,
+        );
+      },
     );
   }
 
-  static Function showLoading(
-    BuildContext context, {
-    String? msg,
-    Color? bgColor,
-    Color? textColor,
-    double pdHorizontal = 20,
-    double pdVertical = 10,
-    double textSize = 14,
-  }) {
-    return _showToast(
-      context,
-      msg: msg,
-      bgColor: bgColor,
-      textColor: textColor,
-      textSize: textSize,
-      pdHorizontal: pdHorizontal,
-      pdVertical: pdVertical,
-      type: VxToastType.loading,
-    );
+  static void dismiss(BuildContext context) {
+    // If there is no toast to dismiss, do nothing
+    if (ModalRoute.of(context)?.overlayEntries == null) {
+      return;
+    }
+
+    try {
+      // Find the first overlay entry that is a toast and remove it
+      for (final entry in ModalRoute.of(context)!.overlayEntries) {
+        if (entry.toString().contains('_VxToastWidget')) {
+          entry.remove();
+          return;
+        }
+      }
+    } catch (e) {
+      // Catch any exceptions that may occur while dismissing the toast
+    }
   }
 }
 
-Function _showToast(
-  BuildContext context, {
-  String? msg,
-  int showTime = 1000,
-  Color? bgColor,
-  Color? textColor,
-  double? textSize,
-  VxToastPosition position = VxToastPosition.center,
-  double? pdHorizontal,
-  double? pdVertical,
-  VxToastType type = VxToastType.text,
-}) {
-  /// Overlay state for showing toast as overlay
-  final OverlayState overlayState = Overlay.of(context);
-
-  final GlobalKey<_VxToastViewState> key = GlobalKey();
-
-  final OverlayEntry overlayEntry = OverlayEntry(
-      builder: (BuildContext context) => _VxToastView(
-            msg,
-            key: key,
-            bgColor: bgColor,
-            textColor: textColor,
-            textSize: textSize,
-            toastPosition: position,
-            pdHorizontal: pdHorizontal,
-            pdVertical: pdVertical,
-            type: type,
-          ));
-
-  /// Inserting the overlay entry to the state
-  overlayState.insert(overlayEntry);
-
-  if (type == VxToastType.text) {
-    Future.delayed(Duration(milliseconds: showTime), () {
-      key.currentState?._hide();
-      overlayEntry.remove();
-    });
-  }
-
-  return () {
-    key.currentState?._hide();
-    overlayEntry.remove();
-  };
-}
-
-class _VxToastView extends StatefulWidget {
-  /// Message to show for the toast
-  final String? msg;
-
-  /// Background color of the toast
-  final Color? bgColor;
-
-  /// Text color of the toast
-  final Color? textColor;
-
-  /// Font size of the text
-  final double? textSize;
-
-  /// Position of the toast. It can be [VxToastPosition.top] or [VxToastPosition.center] or [VxToastPosition.bottom]
-  final VxToastPosition? toastPosition;
-
-  /// Horizontal Padding
-  final double? pdHorizontal;
-
-  /// Vertical padding
-  final double? pdVertical;
-
-  /// Toast type. It can be [VxToastType.text] or [VxToastType.loading]
-  final VxToastType? type;
-
-  const _VxToastView(
-    this.msg, {
-    super.key,
+class VxToastRequest {
+  VxToastRequest({
+    required this.context,
+    this.msg,
+    this.time,
     this.bgColor,
     this.textColor,
     this.textSize,
-    this.toastPosition,
-    this.pdHorizontal,
-    this.pdVertical,
-    this.type,
+    this.position,
+    this.isSmiley = false,
+    this.onTap,
   });
 
-  @override
-  _VxToastViewState createState() => _VxToastViewState();
+  final BuildContext context;
+  final Widget? msg;
+  final int? time;
+  final Color? bgColor;
+  final Color? textColor;
+  final double? textSize;
+  final VxToastPosition? position;
+  final bool? isSmiley;
+  final Function? onTap;
 }
 
-class _VxToastViewState extends State<_VxToastView>
+void _showOverlay(BuildContext context, Widget Function(BuildContext) builder) {
+  final OverlayState overlayState = Overlay.of(context);
+  final OverlayEntry overlayEntry = OverlayEntry(builder: builder);
+  overlayState.insert(overlayEntry);
+}
+
+class _VxToastWidget extends StatefulWidget {
+  const _VxToastWidget({
+    Key? key,
+    required this.request,
+  }) : super(key: key);
+
+  final VxToastRequest request;
+
+  @override
+  _VxToastWidgetState createState() => _VxToastWidgetState();
+}
+
+class _VxToastWidgetState extends State<_VxToastWidget>
     with SingleTickerProviderStateMixin {
-  static const Duration _fadeInDuration = Duration(milliseconds: 150);
-  static const Duration _fadeOutDuration = Duration(milliseconds: 75);
-  AnimationController? _controller;
+  late Animation<double> _animation;
+  late AnimationController _animationController;
+  late Timer _timer;
+
+  VxToastPosition get toastPosition =>
+      widget.request.position ?? VxToastPosition.bottom;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      duration: _fadeInDuration,
-      reverseDuration: _fadeOutDuration,
+    _animationController = AnimationController(
       vsync: this,
+      duration: const Duration(milliseconds: 400),
     );
-    _show();
-  }
 
-  @override
-  Widget build(BuildContext context) {
-    final Widget toastView = FadeTransition(
-      opacity: _controller!,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 40),
-        width: MediaQuery.sizeOf(context).width,
-        alignment: Alignment.center,
-        child: _buildToastWidget(),
-      ),
+    _animation = CurvedAnimation(
+      parent: _animationController,
+      curve: const VelocityCurve(),
     );
-    if (widget.toastPosition == VxToastPosition.center ||
-        widget.type == VxToastType.loading) {
-      return toastView;
-    }
-    return Positioned(
-      top: buildToastPosition(context),
-      child: toastView,
-    );
-  }
 
-  /// Building the toast widget
-  Widget _buildToastWidget() {
-    if (widget.type == VxToastType.text) {
-      return Center(
-        child: Card(
-          color: widget.bgColor ?? Theme.of(context).cardColor,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: widget.pdHorizontal!,
-              vertical: widget.pdVertical!,
-            ),
-            child: Text(
-              widget.msg!,
-              style: TextStyle(
-                fontSize: widget.textSize,
-                color: widget.textColor ?? context.textTheme.bodyLarge!.color,
-              ),
-            ),
-          ),
-        ),
-      );
-    } else if (widget.type == VxToastType.loading) {
-      return Center(
-        child: Card(
-          color: widget.bgColor ?? context.textTheme.titleLarge!.color,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: widget.pdHorizontal!,
-              vertical: widget.pdVertical!,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: <Widget>[
-                CircularProgressIndicator(
-                  strokeWidth: 3.0,
-                  valueColor: AlwaysStoppedAnimation(
-                    Theme.of(context).colorScheme.surface,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  widget.msg!,
-                  style: TextStyle(
-                    fontSize: widget.textSize,
-                    color:
-                        widget.textColor ?? context.textTheme.bodyLarge!.color,
-                  ),
-                )
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-    return const Offstage();
-  }
-
-  /// Set the toast position
-  dynamic buildToastPosition(context) {
-    dynamic backResult;
-    if (widget.toastPosition == VxToastPosition.top) {
-      backResult = MediaQuery.sizeOf(context).height * 1 / 6;
-    } else if (widget.toastPosition == VxToastPosition.center) {
-      backResult = MediaQuery.sizeOf(context).height * 1 / 2;
-    } else {
-      backResult = MediaQuery.sizeOf(context).height * 0.9;
-    }
-    return backResult;
-  }
-
-  /// Show the toast
-  void _show() {
-    _controller?.forward();
-  }
-
-  /// Hide the toast
-  void _hide() {
-    _controller?.reverse();
+    // This is where the toast is animated
+    _animationController.forward();
+    // This is where the toast is removed after a certain time
+    _timer = Timer(Duration(seconds: widget.request.time ?? 2), () {
+      _animationController.reverse();
+      // This is where the toast is removed from the screen
+      Future.delayed(const Duration(milliseconds: 400), () {
+        VxToast.dismiss(context);
+      });
+    });
   }
 
   @override
   void dispose() {
-    _hide();
-    _controller!.dispose();
+    _animationController.dispose();
+    _timer.cancel();
     super.dispose();
   }
-}
 
-extension VxToastExtension on BuildContext {
-  ///
-  /// Extension method to directly access [VxToast] with context.
-  ///
-  ///Show toast
-  void showToast({
-    required String msg,
+  @override
+  Widget build(BuildContext context) {
+    final double height = MediaQuery.of(context).size.height;
+    final double width = MediaQuery.of(context).size.width;
+    final bool _isWeb = kIsWeb;
 
-    /// show duration in ms
-    int showTime = 2000,
-    Color? bgColor,
-    Color? textColor,
-    double textSize = 14,
-    VxToastPosition position = VxToastPosition.bottom,
-    double pdHorizontal = 20,
-    double pdVertical = 10,
-  }) =>
-      VxToast.show(this,
-          msg: msg,
-          bgColor: bgColor,
-          pdHorizontal: pdHorizontal,
-          pdVertical: pdVertical,
-          position: position,
-          showTime: showTime,
-          textColor: textColor,
-          textSize: textSize);
+    Widget toastMsg = Material(
+      color: Colors.transparent,
+      child: widget.request.msg,
+    );
 
-  /// Show loading dialog
-  Function showLoading({
-    required String msg,
-    Color? bgColor,
-    Color? textColor,
-    double textSize = 14,
-    double pdHorizontal = 20,
-    double pdVertical = 10,
-  }) =>
-      VxToast.showLoading(this,
-          msg: msg,
-          bgColor: bgColor,
-          pdHorizontal: pdHorizontal,
-          pdVertical: pdVertical,
-          textColor: textColor,
-          textSize: textSize);
+    // This is the toast widget that is displayed
+    return ScaleTransition(
+      scale: _animation,
+      child: Material(
+        color: Colors.transparent,
+        child: GestureDetector(
+          onTap: () {
+            widget.request.onTap == null
+                ? _defaultOnTap()
+                : widget.request.onTap!();
+          },
+          child: VxBox(
+            child: toastMsg,
+          )
+              .alignCenter
+              .withRounded(value: 4.0)
+              .color(
+                widget.request.bgColor ??
+                    (Theme.of(context).brightness == Brightness.light
+                        ? Vx.gray800
+                        : Vx.gray200),
+              )
+              .make()
+              .p16()
+              .positioned(
+                ///
+                /// This is the fix. We add the bottom system padding to the toast's position
+                /// to ensure it appears above the navigation bar in edge-to-edge mode.
+                ///
+                bottom: toastPosition == VxToastPosition.bottom
+                    ? _isWeb
+                        ? 50
+                        : height * 0.10 + MediaQuery.of(context).viewPadding.bottom
+                    : null,
+                top: toastPosition == VxToastPosition.top
+                    ? _isWeb
+                        ? 50
+                        : height * 0.10
+                    : null,
+                left: (width * 0.5) - (width * 0.25),
+                right: (width * 0.5) - (width * 0.25),
+              ),
+        ),
+      ),
+    );
+  }
 }
