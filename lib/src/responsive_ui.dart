@@ -160,3 +160,26 @@ class _LandscapeDeviceInfo extends MobileDeviceInfo {
 
 /// Symbolic window sizes of mobile devices.
 enum VxWindowSize { xsmall, small, medium, large, xlarge }
+
+import 'package:flutter/material.dart';
+import 'package:velocity_x/velocity_x.dart';
+import 'package:your_app/widgets/button.dart';
+
+class HomePage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text('Debounced Button Example')),
+      body: Center(
+        child: DebouncedButton(
+          child: "Submit".text.white.bold.make(),
+          onPressed: () {
+            print("Button pressed!");
+            // Call your API or perform action here
+          },
+          debounceMilliseconds: 500,
+        ),
+      ),
+    );
+  }
+}
