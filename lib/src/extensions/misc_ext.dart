@@ -110,14 +110,24 @@ extension VxColorExtension on Color {
   /// Returns a MaterialColor based on the current color.
   MaterialColor materialColor() => Vx.getMaterialColor(this);
 
+  /// Creates a copy of this color with the specified values.
+  Color withValues({int? red, int? green, int? blue, double? alpha}) {
+    return Color.fromARGB(
+      (alpha != null ? (alpha * 255).round() : this.alpha),
+      red ?? this.red,
+      green ?? this.green,
+      blue ?? this.blue,
+    );
+  }
+
   /// whether the color is transparent or not
-  bool get isTransparent => a == 0;
+  bool get isTransparent => alpha == 0;
 
   /// Get the swatch of the color
   MaterialColor get swatch => Colors.primaries.firstWhere(
-      (Color c) => c.r == r && c.g == g && c.b == b && c.a == a,
+      (Color c) => c.red == red && c.green == green && c.blue == blue && c.alpha == alpha,
       orElse: () => MaterialColor(
-          (a.toInt() << 24) | (r.toInt() << 16) | (g.toInt() << 8) | b.toInt(),
+          (alpha << 24) | (red << 16) | (green << 8) | blue,
           getMaterialColorValues));
 
   /// Get MaterialColor values from the current color
@@ -152,8 +162,8 @@ extension VxColorExtension on Color {
 
   /// Prefixes a hash sign if [leadingHashSign] is set to `true` and returns the hexadecimal string value of the color.
   String toHex({bool leadingHashSign = true}) => '${leadingHashSign ? '#' : ''}'
-      '${a.round().toRadixString(16).padLeft(2, '0')}'
-      '${r.round().toRadixString(16).padLeft(2, '0')}'
-      '${g.round().toRadixString(16).padLeft(2, '0')}'
-      '${b.round().toRadixString(16).padLeft(2, '0')}';
+      '${alpha.round().toRadixString(16).padLeft(2, '0')}'
+      '${red.round().toRadixString(16).padLeft(2, '0')}'
+      '${green.round().toRadixString(16).padLeft(2, '0')}'
+      '${blue.round().toRadixString(16).padLeft(2, '0')}';
 }
