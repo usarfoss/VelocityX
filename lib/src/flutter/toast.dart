@@ -1,16 +1,4 @@
-/*
- * Copyright (c) 2020 Pawan Kumar. All rights reserved.
- *
- *  * Licensed under the Apache License, Version 2.0 (the "License");
- *  * you may not use this file except in compliance with the License.
- *  * You may obtain a copy of the License at
- *  * http://www.apache.org/licenses/LICENSE-2.0
- *  * Unless required by applicable law or agreed to in writing, software
- *  * distributed under the License is distributed on an "AS IS" BASIS,
- *  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- *  * See the License for the specific language governing permissions and
- *  * limitations under the License.
- */
+// ignore_for_file: public_member_api_docs
 
 import 'dart:async';
 
@@ -171,8 +159,10 @@ class _VxToastWidgetState extends State<_VxToastWidget>
 
   @override
   Widget build(BuildContext context) {
-    final double height = MediaQuery.of(context).size.height;
-    final double width = MediaQuery.of(context).size.width;
+    // Use the MediaQuery from the original context where the toast was called
+    final mediaQuery = MediaQuery.of(widget.request.context);
+    final double height = mediaQuery.size.height;
+    final double width = mediaQuery.size.width;
     final bool _isWeb = kIsWeb;
 
     Widget toastMsg = Material(
@@ -206,18 +196,20 @@ class _VxToastWidgetState extends State<_VxToastWidget>
               .p16()
               .positioned(
                 ///
-                /// This is the fix. We add the bottom system padding to the toast's position
-                /// to ensure it appears above the navigation bar in edge-to-edge mode.
+                /// THIS IS THE FIX:
+                /// Use `mediaQuery.padding.bottom` which accounts for both system UI (like
+                /// the Android nav bar in edge-to-edge) and widget UI (like a BottomNavigationBar
+                /// in a ShellRoute). This is more robust than the previous `viewPadding` fix.
                 ///
                 bottom: toastPosition == VxToastPosition.bottom
                     ? _isWeb
                         ? 50
-                        : height * 0.10 + MediaQuery.of(context).viewPadding.bottom
+                        : height * 0.10 + mediaQuery.padding.bottom
                     : null,
                 top: toastPosition == VxToastPosition.top
                     ? _isWeb
                         ? 50
-                        : height * 0.10
+                        : height * 0.10 + mediaQuery.padding.top
                     : null,
                 left: (width * 0.5) - (width * 0.25),
                 right: (width * 0.5) - (width * 0.25),
