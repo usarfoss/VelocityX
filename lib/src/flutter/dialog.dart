@@ -236,35 +236,41 @@ class _VxDialog extends StatelessWidget {
     }
 
     if (confirm == null) {
-      return InkWell(
-        onTap: () => onCancel(context),
-        child: Container(
-          height: 42,
-          decoration: BoxDecoration(
-            color: cancelBgColor ?? Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.vertical(
-              bottom: Radius.circular(_circular),
+      // Apply ClipRRect to the InkWell's parent
+      return ClipRRect(
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(_circular),
+        ),
+        child: InkWell(
+          onTap: () => onCancel(context),
+          child: Container(
+            height: 42,
+            decoration: BoxDecoration(
+              color: cancelBgColor ?? Theme.of(context).colorScheme.surface,
             ),
+            alignment: Alignment.center,
+            child: getView(cancel, cancelTextColor),
           ),
-          alignment: Alignment.center,
-          child: getView(cancel, cancelTextColor),
         ),
       );
     }
     final List<Widget> children = [];
     children.add(Expanded(
-      child: InkWell(
-        onTap: () => onCancel(context),
-        child: Container(
-          decoration: BoxDecoration(
-            color: cancelBgColor ?? Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(_circular),
+      // Apply ClipRRect to the InkWell's parent
+      child: ClipRRect(
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(_circular),
+        ),
+        child: InkWell(
+          onTap: () => onCancel(context),
+          child: Container(
+            decoration: BoxDecoration(
+              color: cancelBgColor ?? Theme.of(context).colorScheme.surface,
             ),
+            height: 42,
+            alignment: Alignment.center,
+            child: getView(cancel, cancelTextColor),
           ),
-          height: 42,
-          alignment: Alignment.center,
-          child: getView(cancel, cancelTextColor),
         ),
       ),
     ));
@@ -273,17 +279,21 @@ class _VxDialog extends StatelessWidget {
       child: VxDivider(type: VxDividerType.vertical),
     ));
     children.add(Expanded(
-      child: InkWell(
-        onTap: () => onConfirm(context),
-        child: Container(
-          decoration: BoxDecoration(
-            color: confirmBgColor ?? Theme.of(context).colorScheme.surface,
-            borderRadius:
-                BorderRadius.only(bottomRight: Radius.circular(_circular)),
+      // Apply ClipRRect to the InkWell's parent
+      child: ClipRRect(
+        borderRadius: BorderRadius.only(
+          bottomRight: Radius.circular(_circular),
+        ),
+        child: InkWell(
+          onTap: () => onConfirm(context),
+          child: Container(
+            decoration: BoxDecoration(
+              color: confirmBgColor ?? Theme.of(context).colorScheme.surface,
+            ),
+            alignment: Alignment.center,
+            height: 42,
+            child: getView(confirm, confirmTextColor),
           ),
-          alignment: Alignment.center,
-          height: 42,
-          child: getView(confirm, confirmTextColor),
         ),
       ),
     ));
